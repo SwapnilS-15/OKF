@@ -37,9 +37,12 @@ class OKF:
         vectors, section_of_chunk = None, {}
         if connect_vectors and s.use_vectors:
             vectors = VectorStore(s)
-            if vectors.ok:
-                cache = s.project_root / "artifacts" / "cache" / "chunk_to_section.json"
+            cache = s.project_root / "artifacts" / "cache" / "chunk_to_section.json"
+            if vectors.ok and (s.chunks_path.exists() or cache.exists()):
                 section_of_chunk = load_chunk_map(bundle, s.chunks_path, cache)
+            elif vectors.ok:            # Qdrant is up, but the chunk -> section map can't be built
+                vectors.error = f"{s.chunks_path} missing (run notebooks/01_Chunking.ipynb); using keywords + links"
+                print(f"okf: {vectors.error}")
         return cls(s, bundle, Retriever(bundle, s, vectors, section_of_chunk), make_llm(s))
 
     # --- tools --------------------------------------------------------------------------------

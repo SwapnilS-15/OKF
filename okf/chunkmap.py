@@ -38,12 +38,15 @@ def map_chunks(bundle: Bundle, chunks: list[dict]) -> dict[str, str]:
 
     section_of_chunk = {}
     for c in chunks:
+        paper = DOC_TO_PAPER.get(c.get("document"))
+        if paper is None:                                       # a document that isn't in the bundle
+            continue
         text = normalize(c["text"])
         for start in (0, len(text) // 3, 2 * len(text) // 3):     # 3 probes from different places
             probe = text[start:start + 60]
             if len(probe) < 20:
                 continue
-            hits = [cid for cid in sections_of_paper[DOC_TO_PAPER[c["document"]]] if probe in section_text[cid]]
+            hits = [cid for cid in sections_of_paper[paper] if probe in section_text[cid]]
             if hits:
                 section_of_chunk[c["chunk_id"]] = min(hits, key=lambda h: len(section_text[h]))
                 break
@@ -56,6 +59,8 @@ def load_chunk_map(bundle: Bundle, chunks_path: Path, cache_path: Path | None = 
     chunks_path = Path(chunks_path)
     if cache_path is not None:
         cache_path = Path(cache_path)
+        if cache_path.exists() and not chunks_path.exists():
+            return json.loads(cache_path.read_text(encoding="utf-8"))      # e.g. a fresh clone with only the cache
         newest_input = max([chunks_path.stat().st_mtime] + [p.stat().st_mtime for p in bundle.dir.rglob("*.md")])
         if cache_path.exists() and cache_path.stat().st_mtime >= newest_input:
             return json.loads(cache_path.read_text(encoding="utf-8"))

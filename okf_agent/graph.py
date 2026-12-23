@@ -23,7 +23,6 @@ from langgraph.graph import END, START, StateGraph
 
 from okf import cited_ids, is_refusal
 from okf.llm import SYSTEM_PROMPT, user_message
-from okf.pipeline import CITATION_RE
 
 from .db import insert_qa_log
 from .guards import check_answer
@@ -100,9 +99,8 @@ def build_graph(tools: dict, llm, log_conn=None, agent_name: str = AGENT_NAME) -
     def check(state: AgentState) -> dict:
         used = [p["source"]["id"] for p in state["passages"]]
         raw = state["answer"]                                              # what qwen wrote
-        mentioned = {part.strip() for group in CITATION_RE.findall(raw) for part in re.split(r"[,;]", group)}
-        bad = sorted(c for c in mentioned if "/" in c and c not in used)  # looks like an id, but wasn't given
         guarded = check_answer(raw, used, "\n\n".join(p["text"] for p in state["passages"]))
+        bad = sorted({*guarded.removed_citations, *guarded.repaired_citations})   # ids that weren't given
         answer = guarded.text                                              # made-up citations fixed
         cited = cited_ids(answer, used)                                    # real citations, in context order
         sources = [p["source"] for p in state["passages"] if p["source"]["id"] in cited]

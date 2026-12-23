@@ -7,7 +7,7 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
-  workflow_call:          # release.yml runs this before building a release
+  workflow_call:          # cd.yml runs this before building a release
 
 permissions:
   contents: read

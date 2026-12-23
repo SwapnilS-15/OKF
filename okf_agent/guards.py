@@ -183,9 +183,14 @@ def unsupported_numbers(text: str, context: str) -> list[str]:
         core = n.rstrip("%").rstrip(".,")
         if len(core.replace(".", "").replace(",", "")) <= 1:
             continue
-        if core not in context and n not in out:
+        if not number_in(core, context) and n not in out:
             out.append(n)
     return out
+
+
+def number_in(number: str, text: str) -> bool:
+    """`number` appears in `text` as a whole number: "29" is not in "298", and "2.1" is not in "12.15"."""
+    return re.search(r"(?<![\d.,])" + re.escape(number) + r"(?![\d]|[.,]\d)", text) is not None
 
 
 # --- our own validators ---------------------------------------------------------------------------

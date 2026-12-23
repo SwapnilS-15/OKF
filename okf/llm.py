@@ -167,9 +167,12 @@ class OpenAICompatLLM:
             ) as response:
                 response.raise_for_status()
                 for line in response.iter_lines(decode_unicode=True):
-                    if not line or not line.startswith("data:") or line.strip() == "data: [DONE]":
+                    if not line or not line.startswith("data:"):
                         continue
-                    data = json.loads(line[5:])
+                    payload = line[5:].strip()
+                    if not payload or payload == "[DONE]":        # "data: [DONE]" and "data:[DONE]"
+                        continue
+                    data = json.loads(payload)
                     usage = data.get("usage") or {}
                     final = {"prompt_tokens": usage.get("prompt_tokens"),
                              "answer_tokens": usage.get("completion_tokens")} if usage else {}

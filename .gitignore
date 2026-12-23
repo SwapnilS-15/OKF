@@ -19,9 +19,7 @@ artifacts/results/*
 !artifacts/results/summary.csv
 !artifacts/results/per_question_scores.csv
 
-# OKF bundle (built separately) and its zip copy
-OKF_Bundle/*
-!OKF_Bundle/README.md
+# OKF bundle: committed (5 MB of Markdown, the knowledge every answer comes from). Only its zip copy is ignored.
 OKF_Bundle.zip
 
 # pip install -e . metadata
