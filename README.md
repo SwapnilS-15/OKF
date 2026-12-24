@@ -50,30 +50,33 @@ flowchart LR
 
 ---
 
-## Why OKF hybrid: the evaluation
+## Why OKF: the evaluation
 
 Four retrieval methods were built and compared on the same 30 questions (27 answerable, 3 not), all answered by the same qwen3 4B model:
 
-| | OKF | **OKF hybrid** ✅ | Knowledge graph | Graph hybrid |
+| | OKF | OKF hybrid (used in the app) | Knowledge graph | Graph hybrid |
 |---|---|---|---|---|
-| Answers with **all** key facts | 81% | **89%** | 26% | 56% |
 | Contextual recall (DeepEval) | **0.96** | 0.94 | 0.46 | 0.79 |
-| Contextual precision | 0.76 | **0.76** | 0.53 | 0.60 |
+| Contextual precision | 0.76 | 0.76 | 0.53 | 0.60 |
 | Answer relevancy | 0.99 | **1.00** | 0.85 | 0.99 |
 | Faithfulness | **0.99** | 0.93 | 0.97 | 0.96 |
 | Refused answerable questions | 0 / 27 | 0 / 27 | 6 / 27 | 0 / 27 |
 | Retrieval time (median) | 7 ms | 1.6 s | 46 ms | 1.6 s |
 
-*Scores from DeepEval with Mercury as the judge (it only judges; every answer comes from qwen 4B). "Key facts" is a check on the numbers and names in the reference answers.*
+*Scores from DeepEval with Mercury as the judge (it only judges; every answer comes from qwen 4B). These metrics don't compare answers with the reference answers, so answer correctness is not measured yet.*
 
-**Why OKF hybrid wins:**
+**What the results show:**
 
 - **Sections beat chunks.** OKF gives the model whole paper sections, so a table and the sentence next to a fact come along with it. The graph methods retrieve ~1,000-character chunks and lose facts that sit in the neighbouring chunk (for example GPT-4's "298/400" on the bar exam).
 - **Curated topic pages link the papers.** A question like "How do the papers measure calibration?" lands on one topic page that already points to the right sections in every paper.
-- **Hybrid search adds what keywords miss.** Dense, sparse and ColBERT re-ranking (Qdrant) on top of keyword search and links: 89% vs 81% for plain OKF.
-- **The graph alone is too narrow.** It refused 6 answerable questions because no entity in the question matched the graph.
+- **Hybrid search gave no clear gain over plain OKF.** Adding dense, sparse and ColBERT re-ranking (Qdrant) left recall (0.94 vs 0.96) and faithfulness (0.93 vs 0.99) within noise, and retrieval takes 1.6 s instead of 7 ms. The app uses the hybrid; plain OKF is a strong alternative that needs no vector database.
+- **The graph alone is too narrow.** It refused 6 answerable questions. For five of them its context held none of the needed facts (contextual recall 0), and for the sixth only a third, even though some of these questions name entities that are in the graph, such as GPT-4.
 
-Caveat: 27 answerable questions is a small sample. OKF vs OKF hybrid is within noise, and plain OKF remains a solid fallback that needs no vector database.
+**Caveats:**
+
+- 27 answerable questions is a small sample, so small differences between methods are noise.
+- The knowledge was written by different models: Claude Opus 5.5 wrote the OKF topic pages, while qwen3 4B extracted the graph and wrote its community reports. Part of the gap may come from the model, not the method.
+- There is no plain vector RAG baseline in this comparison yet.
 
 ## Building the knowledge: OKF bundle vs knowledge graph
 
@@ -81,15 +84,15 @@ The bigger difference was the cost of **building** the knowledge in the first pl
 
 | | Knowledge graph (GraphRAG-style) | **OKF bundle** |
 |---|---|---|
-| How it's made | qwen3 4B extracts entities and relations from every chunk, then clusters them and writes a report per cluster | A script splits each paper into sections; a coding agent with an OKF skill writes the topic pages |
+| How it's made | qwen3 4B extracts entities and relations from every chunk, then clusters them and writes a report per cluster | A script splits each paper into sections; a coding agent (Claude Opus 5.5) with an OKF skill writes the topic pages |
 | LLM work | One local LLM call per chunk (2,927 chunks), plus one per community report | No LLM for the 798 sections; the agent writes 54 topic pages and 5 paper overviews |
 | Time | **More than 10 hours** on a 6 GB GPU | **About 30 minutes** |
 | Result | 2,394 entities, 2,801 facts, 130 community reports | 798 section pages + 59 curated pages, all plain Markdown |
 | Quality issues | Vague relations, duplicate entities, extraction prompt needed several rounds of fixes | Topic pages are readable and checkable; every claim links to its source section |
 | Changing it | Re-extract and re-cluster | Edit a Markdown file |
-| Answer accuracy | 26% (graph) / 56% (hybrid) | 81% (OKF) / **89% (hybrid)** |
+| Contextual recall | 0.46 (graph) / 0.79 (hybrid) | **0.96 (OKF)** / 0.94 (hybrid) |
 
-**Conclusion:** the OKF bundle was about 20× faster to build, is easy for a human to read and fix, and gave clearly better answers.
+**Conclusion:** the OKF bundle was about 20× faster to build, is easy for a human to read and fix, and retrieved more of the needed facts than the graph alone. The build used a stronger model than the graph did, so neither the speed nor the quality gap is purely down to the method.
 
 ---
 
@@ -182,7 +185,7 @@ pytest                     # 39 tests, offline: a fake model and fake tools, no 
 ```
 
 - **CI** (`.github/workflows/ci.yml`, every push and pull request): Ruff lint, notebook validation, the test suite on Python 3.12, a dependency-conflict check, and an import check of the UI in its own Chainlit env.
-- **CD** (`.github/workflows/release.yml`): pushing a tag like `v0.2.0` reruns CI, builds the wheel and sdist, and publishes a GitHub Release with auto-generated notes.
+- **CD** (`.github/workflows/cd.yml`): pushing a tag like `v0.2.0` reruns CI, builds the wheel and sdist, and publishes a GitHub Release with auto-generated notes.
 - **Dependabot** opens update PRs for Actions and Python packages; CI tests each one.
 
 The tests cover the guardrails (attacks, look-alikes, API keys, citations), routing and follow-ups after a blocked message, token streaming through LangGraph and A2A, the agents end to end with fakes, and the bundle loader.
