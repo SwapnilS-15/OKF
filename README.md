@@ -59,9 +59,9 @@ Four retrieval methods were built and compared on the same 30 questions (27 answ
 | Contextual recall (DeepEval) | **0.96** | 0.94 | 0.46 | 0.79 |
 | Contextual precision | 0.76 | 0.76 | 0.53 | 0.60 |
 | Answer relevancy | 0.99 | **1.00** | 0.85 | 0.99 |
-| Faithfulness | **0.99** | 0.93 | 0.97 | 0.96 |
+| Faithfulness | 0.99 | 0.99 | 0.97 | 0.96 |
 | Refused answerable questions | 0 / 27 | 0 / 27 | 6 / 27 | 0 / 27 |
-| Retrieval time (median) | 7 ms | 1.6 s | 46 ms | 1.6 s |
+| Retrieval time (median) | 7 ms | 1.6 s | 46 ms | 2.0 s |
 
 *Scores from DeepEval with Mercury as the judge (it only judges; every answer comes from qwen 4B). These metrics don't compare answers with the reference answers, so answer correctness is not measured yet.*
 
